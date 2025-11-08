@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>ACEestFitness and Gym</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 600px; margin: 50px auto; padding: 20px; }
+        input, button { margin: 10px 0; padding: 8px; }
+        .success { color: green; }
+        .error { color: red; }
+        .workout-list { margin-top: 20px; border: 1px solid #ccc; padding: 10px; }
+    </style>
+</head>
+<body>
+    <h1>ACEestFitness and Gym</h1>
+    
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <p class="{{ category }}">{{ message }}</p>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+    
+    <form method="POST" action="/add_workout">
+        <label>Workout:</label><br>
+        <input type="text" name="workout" required><br>
+        
+        <label>Duration (minutes):</label><br>
+        <input type="number" name="duration" required><br>
+        
+        <button type="submit">Add Workout</button>
+    </form>
+    
+    <div class="workout-list">
+        <h2>Logged Workouts</h2>
+        {% if workouts %}
+            <ol>
+            {% for entry in workouts %}
+                <li>{{ entry.workout }} - {{ entry.duration }} minutes</li>
+            {% endfor %}
+            </ol>
+        {% else %}
+            <p>No workouts logged yet.</p>
+        {% endif %}
+    </div>
+</body>
+</html>
