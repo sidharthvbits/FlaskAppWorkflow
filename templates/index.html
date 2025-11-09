@@ -2,6 +2,10 @@
 <html>
 <head>
     <title>ACEestFitness and Gym</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .version { position: fixed; bottom: 10px; right: 10px; font-size: 12px; color: #888; }
+    </style>
 </head>
 <body>
     <h1>ACEestFitness and Gym</h1>
@@ -9,19 +13,17 @@
     {% with messages = get_flashed_messages() %}
         {% if messages %}
             {% for message in messages %}
-                <p>{{ message }}</p>
+                <p style="color: green;">{{ message }}</p>
             {% endfor %}
         {% endif %}
     {% endwith %}
     
     <form method="POST" action="/add_workout">
         <label>Workout:</label>
-        <input type="text" name="workout" required>
-        <br><br>
+        <input type="text" name="workout" required><br><br>
         
-        <label>Duration (minutes):</label>
-        <input type="number" name="duration" required>
-        <br><br>
+        <label>Duration (e.g., 10m, 200s, 1h, ten minutes):</label>
+        <input type="text" name="duration" required><br><br>
         
         <button type="submit">Add Workout</button>
     </form>
@@ -31,12 +33,14 @@
     <h2>Logged Workouts</h2>
     {% if workouts %}
         <ol>
-        {% for entry in workouts %}
-            <li>{{ entry.workout }} - {{ entry.duration }} minutes</li>
-        {% endfor %}
+            {% for entry in workouts %}
+                <li>{{ entry.workout }} - {{ entry.duration }} minutes</li>
+            {% endfor %}
         </ol>
     {% else %}
         <p>No workouts logged yet.</p>
     {% endif %}
+    
+    <div class="version">Version: {{ version }}</div>
 </body>
 </html>

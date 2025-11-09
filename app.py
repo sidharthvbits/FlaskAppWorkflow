@@ -1,8 +1,13 @@
 from flask import Flask, render_template, request, redirect, url_for, flash
 import re
+import os
+from config import config
 
 app = Flask(__name__)
-app.secret_key = 'your_secret_key_here'
+
+# Load configuration
+env = os.environ.get('FLASK_ENV', 'development')
+app.config.from_object(config[env])
 
 workouts = []
 
@@ -65,7 +70,26 @@ def convert_to_minutes(value, unit):
 
 @app.route('/')
 def index():
-    return render_template('index.html', workouts=workouts)
+    version = f"{app.config['VERSION']}.{app.config['BUILD_NUMBER']}"
+    return render_template('index.html', workouts=workouts, version=version)
+
+@app.route('/health')
+def health():
+    """Health check endpoint"""
+    return {
+        'status': 'healthy',
+        'version': app.config['VERSION'],
+        'build': app.config['BUILD_NUMBER']
+    }, 200
+
+@app.route('/version')
+def version():
+    """Version endpoint"""
+    return {
+        'version': app.config['VERSION'],
+        'build_number': app.config['BUILD_NUMBER'],
+        'environment': app.config['ENV']
+    }, 200
 
 @app.route('/add_workout', methods=['POST'])
 def add_workout():
