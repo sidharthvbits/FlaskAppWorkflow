@@ -1,0 +1,126 @@
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: demo-ci
+---
+# ===== Flask app code (no Dockerfile): put into a ConfigMap =====
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: flask-app-config
+  namespace: demo-ci
+data:
+  app.py: |
+    from flask import Flask
+    app = Flask(__name__)
+    @app.route("/")
+    def index():
+        return "Hello from Flask on Kubernetes!"
+    if __name__ == "__main__":
+        app.run(host="0.0.0.0", port=5001)
+  requirements.txt: |
+    flask==3.0.0
+---
+# ===== Flask Deployment =====
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: flask
+  namespace: demo-ci
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: flask }
+  template:
+    metadata:
+      labels: { app: flask }
+    spec:
+      containers:
+      - name: flask
+        image: python:3.11-slim
+        ports:
+        - containerPort: 5001
+        volumeMounts:
+        - name: app-code
+          mountPath: /app
+        command: ["/bin/sh","-c"]
+        args:
+          - pip install --no-cache-dir -r /app/requirements.txt && python /app/app.py
+      volumes:
+      - name: app-code
+        configMap:
+          name: flask-app-config
+---
+# ===== Flask Service (ClusterIP) =====
+apiVersion: v1
+kind: Service
+metadata:
+  name: flask
+  namespace: demo-ci
+spec:
+  selector: { app: flask }
+  ports:
+    - name: http
+      port: 5001
+      targetPort: 5001
+---
+# ===== Jenkins storage =====
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: jenkins-pvc
+  namespace: demo-ci
+spec:
+  accessModes: [ "ReadWriteOnce" ]
+  resources:
+    requests:
+      storage: 5Gi
+---
+# ===== Jenkins Deployment =====
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: jenkins
+  namespace: demo-ci
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: jenkins }
+  template:
+    metadata:
+      labels: { app: jenkins }
+    spec:
+      # Run as root only if you plan to apt-get install tools via exec.
+      # You can remove this block if you don't need it.
+      securityContext:
+        runAsUser: 0
+      containers:
+      - name: jenkins
+        image: jenkins/jenkins:lts
+        ports:
+        - containerPort: 8080
+        - containerPort: 50000
+        volumeMounts:
+        - name: jenkins-home
+          mountPath: /var/jenkins_home
+      volumes:
+      - name: jenkins-home
+        persistentVolumeClaim:
+          claimName: jenkins-pvc
+---
+# ===== Jenkins Service (ClusterIP) =====
+apiVersion: v1
+kind: Service
+metadata:
+  name: jenkins
+  namespace: demo-ci
+spec:
+  selector: { app: jenkins }
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
+    - name: agent
+      port: 50000
+      targetPort: 50000
